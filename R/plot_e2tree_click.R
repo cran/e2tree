@@ -25,12 +25,11 @@
 #' - Observations in the node (for terminal nodes)
 #'
 #' @examples
-#' \dontrun{
-#' # After creating an e2tree object
-#' plot_e2tree_click(tree, training, ensemble)
-#' 
-#' # Click on nodes to explore
-#' # Press ESC or right-click to exit
+#' \donttest{
+#' # After creating an e2tree object (requires interactive session)
+#' if (interactive()) {
+#'   plot_e2tree_click(tree, training, ensemble)
+#' }
 #' }
 #'
 #' @export
@@ -292,9 +291,10 @@ plot_e2tree_click <- function(fit, data, ensemble,
     box.palette = if(is_classification) "auto" else "Blues",
     shadow.col = "gray",
     nn = TRUE,  # Show node numbers
+    roundint = FALSE,
     ...
   )
-  
+
   # Get node positions
   node_pos <- get_node_positions(rpart_obj)
   
@@ -364,10 +364,11 @@ plot_e2tree_click <- function(fit, data, ensemble,
       box.palette = if(is_classification) "auto" else "Blues",
       shadow.col = "gray",
       nn = TRUE,
+      roundint = FALSE,
       ...
     )
   }
-  
+
   invisible(rpart_obj)
 }
 
@@ -410,9 +411,10 @@ plot_e2tree <- function(fit, ensemble, main = "E2Tree", ...) {
     box.palette = if(is_classification) "auto" else "Blues",
     shadow.col = "gray",
     nn = TRUE,
+    roundint = FALSE,
     ...
   )
-  
+
   invisible(rpart_obj)
 }
 
