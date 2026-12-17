@@ -12,7 +12,7 @@
 
 
 
-<title>Using e2tree with XGBoost, GBM, LightGBM, and CatBoost</title>
+<title>Using e2tree with XGBoost, GBM, and LightGBM</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -337,14 +337,14 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 
 
-<h1 class="title toc-ignore">Using e2tree with XGBoost, GBM, LightGBM,
-and CatBoost</h1>
+<h1 class="title toc-ignore">Using e2tree with XGBoost, GBM, and
+LightGBM</h1>
 
 
 
 <div id="overview" class="section level2">
 <h2>Overview</h2>
-<p>Starting from version 1.1.0, <code>e2tree</code> supports the
+<p>Starting from version 1.2.0, <code>e2tree</code> supports the
 following tree ensemble backends in addition to
 <code>randomForest</code> and <code>ranger</code>:</p>
 <table>
@@ -386,6 +386,8 @@ following tree ensemble backends in addition to
 <p>The workflow is identical regardless of the backend: train a model,
 build the dissimilarity matrix with <code>createDisMatrix()</code>, then
 call <code>e2tree()</code>.</p>
+<p>CatBoost is not on CRAN and must be installed separately, so no
+worked example is included here.</p>
 <hr />
 </div>
 <div id="xgboost" class="section level2">
@@ -393,44 +395,42 @@ call <code>e2tree()</code>.</p>
 <div id="classification-iris" class="section level3">
 <h3>Classification (iris)</h3>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(e2tree)</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">require</span>(<span class="st">&quot;xgboost&quot;</span>)) <span class="fu">install.packages</span>(<span class="st">&quot;xgboost&quot;</span>, </span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>                                               <span class="at">repos=</span><span class="st">&quot;https://cran.r-project.org&quot;</span>)</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">library</span>(xgboost)</span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a></span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="fu">data</span>(iris)</span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>n  <span class="ot">&lt;-</span> <span class="fu">floor</span>(<span class="fl">0.75</span> <span class="sc">*</span> <span class="fu">nrow</span>(iris))</span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>tr <span class="ot">&lt;-</span> iris[<span class="fu">sample</span>(<span class="fu">nrow</span>(iris), n), ]</span>
-<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>va <span class="ot">&lt;-</span> iris[<span class="fu">setdiff</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(iris)), <span class="fu">as.integer</span>(<span class="fu">rownames</span>(tr))), ]</span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a></span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="co"># XGBoost requires a numeric matrix and 0-indexed integer labels</span></span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>X_tr <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(tr[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])</span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>y_tr <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(tr<span class="sc">$</span>Species) <span class="sc">-</span> <span class="dv">1</span><span class="dt">L</span></span>
-<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>dm_tr <span class="ot">&lt;-</span> <span class="fu">xgb.DMatrix</span>(<span class="at">data =</span> X_tr, <span class="at">label =</span> y_tr)</span>
-<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a></span>
-<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>ensemble <span class="ot">&lt;-</span> <span class="fu">xgb.train</span>(</span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>  <span class="at">params  =</span> <span class="fu">list</span>(<span class="at">objective  =</span> <span class="st">&quot;multi:softmax&quot;</span>,</span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>                 <span class="at">num_class  =</span> <span class="dv">3</span>,</span>
-<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>                 <span class="at">max_depth  =</span> <span class="dv">4</span>,</span>
-<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>                 <span class="at">eta        =</span> <span class="fl">0.3</span>),</span>
-<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a>  <span class="at">data    =</span> dm_tr,</span>
-<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a>  <span class="at">nrounds =</span> <span class="dv">100</span>,</span>
-<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="dv">0</span></span>
-<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a>)</span>
-<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a></span>
-<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a><span class="co"># Attach the response back to the data.frame so the formula in e2tree()</span></span>
-<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a><span class="co"># can find it; createDisMatrix() will use it to annotate the dissimilarity</span></span>
-<span id="cb1-29"><a href="#cb1-29" tabindex="-1"></a><span class="co"># matrix (in classification, `label` is optional but recommended).</span></span>
-<span id="cb1-30"><a href="#cb1-30" tabindex="-1"></a>tr_xgb         <span class="ot">&lt;-</span> tr[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]</span>
-<span id="cb1-31"><a href="#cb1-31" tabindex="-1"></a>tr_xgb<span class="sc">$</span>Species <span class="ot">&lt;-</span> tr<span class="sc">$</span>Species</span>
-<span id="cb1-32"><a href="#cb1-32" tabindex="-1"></a></span>
-<span id="cb1-33"><a href="#cb1-33" tabindex="-1"></a>D <span class="ot">&lt;-</span> <span class="fu">createDisMatrix</span>(ensemble, <span class="at">data =</span> tr_xgb, <span class="at">label =</span> <span class="st">&quot;Species&quot;</span>,</span>
-<span id="cb1-34"><a href="#cb1-34" tabindex="-1"></a>                     <span class="at">parallel =</span> <span class="fu">list</span>(<span class="at">active =</span> <span class="cn">FALSE</span>, <span class="at">no_cores =</span> <span class="dv">1</span>))</span>
-<span id="cb1-35"><a href="#cb1-35" tabindex="-1"></a></span>
-<span id="cb1-36"><a href="#cb1-36" tabindex="-1"></a>setting  <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">impTotal =</span> <span class="fl">0.1</span>, <span class="at">maxDec =</span> <span class="fl">0.01</span>, <span class="at">n =</span> <span class="dv">2</span>, <span class="at">level =</span> <span class="dv">5</span>)</span>
-<span id="cb1-37"><a href="#cb1-37" tabindex="-1"></a>tree_xgb <span class="ot">&lt;-</span> <span class="fu">e2tree</span>(Species <span class="sc">~</span> ., <span class="at">data =</span> tr_xgb, <span class="at">D =</span> D,</span>
-<span id="cb1-38"><a href="#cb1-38" tabindex="-1"></a>                   <span class="at">ensemble =</span> ensemble, <span class="at">setting =</span> setting)</span>
-<span id="cb1-39"><a href="#cb1-39" tabindex="-1"></a><span class="fu">print</span>(tree_xgb)</span></code></pre></div>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">library</span>(xgboost)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">data</span>(iris)</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>n  <span class="ot">&lt;-</span> <span class="fu">floor</span>(<span class="fl">0.75</span> <span class="sc">*</span> <span class="fu">nrow</span>(iris))</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>tr <span class="ot">&lt;-</span> iris[<span class="fu">sample</span>(<span class="fu">nrow</span>(iris), n), ]</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>va <span class="ot">&lt;-</span> iris[<span class="fu">setdiff</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(iris)), <span class="fu">as.integer</span>(<span class="fu">rownames</span>(tr))), ]</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="co"># XGBoost requires a numeric matrix and 0-indexed integer labels</span></span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>X_tr <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(tr[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>y_tr <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(tr<span class="sc">$</span>Species) <span class="sc">-</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>dm_tr <span class="ot">&lt;-</span> <span class="fu">xgb.DMatrix</span>(<span class="at">data =</span> X_tr, <span class="at">label =</span> y_tr)</span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>ensemble <span class="ot">&lt;-</span> <span class="fu">xgb.train</span>(</span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>  <span class="at">params  =</span> <span class="fu">list</span>(<span class="at">objective  =</span> <span class="st">&quot;multi:softmax&quot;</span>,</span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>                 <span class="at">num_class  =</span> <span class="dv">3</span>,</span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>                 <span class="at">max_depth  =</span> <span class="dv">4</span>,</span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>                 <span class="at">eta        =</span> <span class="fl">0.3</span>),</span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>  <span class="at">data    =</span> dm_tr,</span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>  <span class="at">nrounds =</span> <span class="dv">100</span>,</span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="dv">0</span></span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a>)</span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a></span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a><span class="co"># Attach the response back to the data.frame so the formula in e2tree()</span></span>
+<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a><span class="co"># can find it; createDisMatrix() will use it to annotate the dissimilarity</span></span>
+<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a><span class="co"># matrix (in classification, `label` is optional but recommended).</span></span>
+<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a>tr_xgb         <span class="ot">&lt;-</span> tr[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]</span>
+<span id="cb1-29"><a href="#cb1-29" tabindex="-1"></a>tr_xgb<span class="sc">$</span>Species <span class="ot">&lt;-</span> tr<span class="sc">$</span>Species</span>
+<span id="cb1-30"><a href="#cb1-30" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" tabindex="-1"></a>D <span class="ot">&lt;-</span> <span class="fu">createDisMatrix</span>(ensemble, <span class="at">data =</span> tr_xgb, <span class="at">label =</span> <span class="st">&quot;Species&quot;</span>,</span>
+<span id="cb1-32"><a href="#cb1-32" tabindex="-1"></a>                     <span class="at">parallel =</span> <span class="fu">list</span>(<span class="at">active =</span> <span class="cn">FALSE</span>, <span class="at">no_cores =</span> <span class="dv">1</span>))</span>
+<span id="cb1-33"><a href="#cb1-33" tabindex="-1"></a></span>
+<span id="cb1-34"><a href="#cb1-34" tabindex="-1"></a>setting  <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">impTotal =</span> <span class="fl">0.1</span>, <span class="at">maxDec =</span> <span class="fl">0.01</span>, <span class="at">n =</span> <span class="dv">2</span>, <span class="at">level =</span> <span class="dv">5</span>)</span>
+<span id="cb1-35"><a href="#cb1-35" tabindex="-1"></a>tree_xgb <span class="ot">&lt;-</span> <span class="fu">e2tree</span>(Species <span class="sc">~</span> ., <span class="at">data =</span> tr_xgb, <span class="at">D =</span> D,</span>
+<span id="cb1-36"><a href="#cb1-36" tabindex="-1"></a>                   <span class="at">ensemble =</span> ensemble, <span class="at">setting =</span> setting)</span>
+<span id="cb1-37"><a href="#cb1-37" tabindex="-1"></a><span class="fu">print</span>(tree_xgb)</span></code></pre></div>
 </div>
 <div id="regression-mtcars" class="section level3">
 <h3>Regression (mtcars)</h3>
@@ -475,36 +475,34 @@ the <code>label</code> argument.</p>
 factor response for classification. We therefore train <code>gbm</code>
 on the integer column and pass a factor copy of the same column to
 <code>e2tree</code>.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">require</span>(<span class="st">&quot;gbm&quot;</span>)) <span class="fu">install.packages</span>(<span class="st">&quot;gbm&quot;</span>, </span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>                                               <span class="at">repos=</span><span class="st">&quot;https://cran.r-project.org&quot;</span>)</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">library</span>(gbm)</span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a></span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="fu">data</span>(iris)</span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>df <span class="ot">&lt;-</span> iris</span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>df<span class="sc">$</span>is_setosa     <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(df<span class="sc">$</span>Species <span class="sc">==</span> <span class="st">&quot;setosa&quot;</span>)</span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>df<span class="sc">$</span>is_setosa_fct <span class="ot">&lt;-</span> <span class="fu">factor</span>(df<span class="sc">$</span>is_setosa, <span class="at">levels =</span> <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">1</span><span class="dt">L</span>))</span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>n  <span class="ot">&lt;-</span> <span class="fu">floor</span>(<span class="fl">0.75</span> <span class="sc">*</span> <span class="fu">nrow</span>(df))</span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>tr <span class="ot">&lt;-</span> df[<span class="fu">sample</span>(<span class="fu">nrow</span>(df), n), ]</span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a></span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>ensemble <span class="ot">&lt;-</span> <span class="fu">gbm</span>(is_setosa <span class="sc">~</span> Sepal.Length <span class="sc">+</span> Sepal.Width <span class="sc">+</span> Petal.Length <span class="sc">+</span> Petal.Width,</span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>                <span class="at">data              =</span> tr,</span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>                <span class="at">distribution      =</span> <span class="st">&quot;bernoulli&quot;</span>,</span>
-<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>                <span class="at">n.trees           =</span> <span class="dv">200</span>,</span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>                <span class="at">interaction.depth =</span> <span class="dv">4</span>,</span>
-<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>                <span class="at">verbose           =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a></span>
-<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>D    <span class="ot">&lt;-</span> <span class="fu">createDisMatrix</span>(ensemble,</span>
-<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a>                        <span class="at">data     =</span> tr[, <span class="fu">c</span>(<span class="st">&quot;Sepal.Length&quot;</span>,<span class="st">&quot;Sepal.Width&quot;</span>,</span>
-<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a>                                          <span class="st">&quot;Petal.Length&quot;</span>,<span class="st">&quot;Petal.Width&quot;</span>,</span>
-<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a>                                          <span class="st">&quot;is_setosa_fct&quot;</span>)],</span>
-<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a>                        <span class="at">label    =</span> <span class="st">&quot;is_setosa_fct&quot;</span>,</span>
-<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a>                        <span class="at">parallel =</span> <span class="fu">list</span>(<span class="at">active =</span> <span class="cn">FALSE</span>, <span class="at">no_cores =</span> <span class="dv">1</span>))</span>
-<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a>tree <span class="ot">&lt;-</span> <span class="fu">e2tree</span>(is_setosa_fct <span class="sc">~</span> Sepal.Length <span class="sc">+</span> Sepal.Width <span class="sc">+</span></span>
-<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a>                               Petal.Length <span class="sc">+</span> Petal.Width,</span>
-<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a>               <span class="at">data =</span> tr, <span class="at">D =</span> D, <span class="at">ensemble =</span> ensemble,</span>
-<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a>               <span class="at">setting =</span> <span class="fu">list</span>(<span class="at">impTotal =</span> <span class="fl">0.1</span>, <span class="at">maxDec =</span> <span class="fl">0.01</span>, <span class="at">n =</span> <span class="dv">2</span>, <span class="at">level =</span> <span class="dv">5</span>))</span>
-<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a><span class="fu">print</span>(tree)</span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">library</span>(gbm)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">data</span>(iris)</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>df       <span class="ot">&lt;-</span> iris</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>df<span class="sc">$</span>is_setosa     <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(df<span class="sc">$</span>Species <span class="sc">==</span> <span class="st">&quot;setosa&quot;</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>df<span class="sc">$</span>is_setosa_fct <span class="ot">&lt;-</span> <span class="fu">factor</span>(df<span class="sc">$</span>is_setosa, <span class="at">levels =</span> <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">1</span><span class="dt">L</span>))</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>n  <span class="ot">&lt;-</span> <span class="fu">floor</span>(<span class="fl">0.75</span> <span class="sc">*</span> <span class="fu">nrow</span>(df))</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>tr <span class="ot">&lt;-</span> df[<span class="fu">sample</span>(<span class="fu">nrow</span>(df), n), ]</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>ensemble <span class="ot">&lt;-</span> <span class="fu">gbm</span>(is_setosa <span class="sc">~</span> Sepal.Length <span class="sc">+</span> Sepal.Width <span class="sc">+</span> Petal.Length <span class="sc">+</span> Petal.Width,</span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>                <span class="at">data              =</span> tr,</span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>                <span class="at">distribution      =</span> <span class="st">&quot;bernoulli&quot;</span>,</span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>                <span class="at">n.trees           =</span> <span class="dv">200</span>,</span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>                <span class="at">interaction.depth =</span> <span class="dv">4</span>,</span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>                <span class="at">verbose           =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>D    <span class="ot">&lt;-</span> <span class="fu">createDisMatrix</span>(ensemble,</span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>                        <span class="at">data     =</span> tr[, <span class="fu">c</span>(<span class="st">&quot;Sepal.Length&quot;</span>,<span class="st">&quot;Sepal.Width&quot;</span>,</span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>                                          <span class="st">&quot;Petal.Length&quot;</span>,<span class="st">&quot;Petal.Width&quot;</span>,</span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a>                                          <span class="st">&quot;is_setosa_fct&quot;</span>)],</span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a>                        <span class="at">label    =</span> <span class="st">&quot;is_setosa_fct&quot;</span>,</span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a>                        <span class="at">parallel =</span> <span class="fu">list</span>(<span class="at">active =</span> <span class="cn">FALSE</span>, <span class="at">no_cores =</span> <span class="dv">1</span>))</span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a>tree <span class="ot">&lt;-</span> <span class="fu">e2tree</span>(is_setosa_fct <span class="sc">~</span> Sepal.Length <span class="sc">+</span> Sepal.Width <span class="sc">+</span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a>                               Petal.Length <span class="sc">+</span> Petal.Width,</span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a>               <span class="at">data =</span> tr, <span class="at">D =</span> D, <span class="at">ensemble =</span> ensemble,</span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a>               <span class="at">setting =</span> <span class="fu">list</span>(<span class="at">impTotal =</span> <span class="fl">0.1</span>, <span class="at">maxDec =</span> <span class="fl">0.01</span>, <span class="at">n =</span> <span class="dv">2</span>, <span class="at">level =</span> <span class="dv">5</span>))</span>
+<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="fu">print</span>(tree)</span></code></pre></div>
 </div>
 <div id="regression-mtcars-1" class="section level3">
 <h3>Regression (mtcars)</h3>
@@ -540,37 +538,35 @@ default settings. Lower <code>n.minobsinnode</code> and raise
 <h2>LightGBM</h2>
 <div id="classification-iris-1" class="section level3">
 <h3>Classification (iris)</h3>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">require</span>(<span class="st">&quot;lightgbm&quot;</span>)) <span class="fu">install.packages</span>(<span class="st">&quot;lightgbm&quot;</span>, </span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>                                               <span class="at">repos=</span><span class="st">&quot;https://cran.r-project.org&quot;</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">library</span>(lightgbm)</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a></span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="fu">data</span>(iris)</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>n  <span class="ot">&lt;-</span> <span class="fu">floor</span>(<span class="fl">0.75</span> <span class="sc">*</span> <span class="fu">nrow</span>(iris))</span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>tr <span class="ot">&lt;-</span> iris[<span class="fu">sample</span>(<span class="fu">nrow</span>(iris), n), ]</span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a></span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>X_tr <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(tr[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])</span>
-<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>y_tr <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(tr<span class="sc">$</span>Species) <span class="sc">-</span> <span class="dv">1</span><span class="dt">L</span></span>
-<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>ds   <span class="ot">&lt;-</span> <span class="fu">lgb.Dataset</span>(X_tr, <span class="at">label =</span> y_tr)</span>
-<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a></span>
-<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>ensemble <span class="ot">&lt;-</span> <span class="fu">lgb.train</span>(</span>
-<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>  <span class="at">params  =</span> <span class="fu">list</span>(<span class="at">objective  =</span> <span class="st">&quot;multiclass&quot;</span>,</span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>                 <span class="at">num_class  =</span> <span class="dv">3</span>,</span>
-<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>                 <span class="at">num_leaves =</span> <span class="dv">15</span>,</span>
-<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>                 <span class="at">verbose    =</span> <span class="sc">-</span><span class="dv">1</span>),</span>
-<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>  <span class="at">data    =</span> ds,</span>
-<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>  <span class="at">nrounds =</span> <span class="dv">100</span></span>
-<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>)</span>
-<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a></span>
-<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>tr_lgb         <span class="ot">&lt;-</span> tr[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]</span>
-<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>tr_lgb<span class="sc">$</span>Species <span class="ot">&lt;-</span> tr<span class="sc">$</span>Species</span>
-<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a></span>
-<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>D <span class="ot">&lt;-</span> <span class="fu">createDisMatrix</span>(ensemble, <span class="at">data =</span> tr_lgb, <span class="at">label =</span> <span class="st">&quot;Species&quot;</span>,</span>
-<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a>                     <span class="at">parallel =</span> <span class="fu">list</span>(<span class="at">active =</span> <span class="cn">FALSE</span>, <span class="at">no_cores =</span> <span class="dv">1</span>))</span>
-<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a></span>
-<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a>tree <span class="ot">&lt;-</span> <span class="fu">e2tree</span>(Species <span class="sc">~</span> ., <span class="at">data =</span> tr_lgb, <span class="at">D =</span> D, <span class="at">ensemble =</span> ensemble,</span>
-<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a>               <span class="at">setting =</span> <span class="fu">list</span>(<span class="at">impTotal =</span> <span class="fl">0.1</span>, <span class="at">maxDec =</span> <span class="fl">0.01</span>, <span class="at">n =</span> <span class="dv">2</span>, <span class="at">level =</span> <span class="dv">5</span>))</span>
-<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a><span class="fu">print</span>(tree)</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">library</span>(lightgbm)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">data</span>(iris)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>n  <span class="ot">&lt;-</span> <span class="fu">floor</span>(<span class="fl">0.75</span> <span class="sc">*</span> <span class="fu">nrow</span>(iris))</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>tr <span class="ot">&lt;-</span> iris[<span class="fu">sample</span>(<span class="fu">nrow</span>(iris), n), ]</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>X_tr <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(tr[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>y_tr <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(tr<span class="sc">$</span>Species) <span class="sc">-</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>ds   <span class="ot">&lt;-</span> <span class="fu">lgb.Dataset</span>(X_tr, <span class="at">label =</span> y_tr)</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>ensemble <span class="ot">&lt;-</span> <span class="fu">lgb.train</span>(</span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>  <span class="at">params  =</span> <span class="fu">list</span>(<span class="at">objective  =</span> <span class="st">&quot;multiclass&quot;</span>,</span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>                 <span class="at">num_class  =</span> <span class="dv">3</span>,</span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>                 <span class="at">num_leaves =</span> <span class="dv">15</span>,</span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>                 <span class="at">verbose    =</span> <span class="sc">-</span><span class="dv">1</span>),</span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>  <span class="at">data    =</span> ds,</span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>  <span class="at">nrounds =</span> <span class="dv">100</span></span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>)</span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a></span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>tr_lgb         <span class="ot">&lt;-</span> tr[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]</span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a>tr_lgb<span class="sc">$</span>Species <span class="ot">&lt;-</span> tr<span class="sc">$</span>Species</span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a></span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>D <span class="ot">&lt;-</span> <span class="fu">createDisMatrix</span>(ensemble, <span class="at">data =</span> tr_lgb, <span class="at">label =</span> <span class="st">&quot;Species&quot;</span>,</span>
+<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a>                     <span class="at">parallel =</span> <span class="fu">list</span>(<span class="at">active =</span> <span class="cn">FALSE</span>, <span class="at">no_cores =</span> <span class="dv">1</span>))</span>
+<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a></span>
+<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a>tree <span class="ot">&lt;-</span> <span class="fu">e2tree</span>(Species <span class="sc">~</span> ., <span class="at">data =</span> tr_lgb, <span class="at">D =</span> D, <span class="at">ensemble =</span> ensemble,</span>
+<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a>               <span class="at">setting =</span> <span class="fu">list</span>(<span class="at">impTotal =</span> <span class="fl">0.1</span>, <span class="at">maxDec =</span> <span class="fl">0.01</span>, <span class="at">n =</span> <span class="dv">2</span>, <span class="at">level =</span> <span class="dv">5</span>))</span>
+<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a><span class="fu">print</span>(tree)</span></code></pre></div>
 </div>
 <div id="regression-mtcars-2" class="section level3">
 <h3>Regression (mtcars)</h3>

@@ -7,8 +7,6 @@ knitr::opts_chunk$set(
 
 ## ----xgb-clf------------------------------------------------------------------
 # library(e2tree)
-# if (!require("xgboost")) install.packages("xgboost",
-#                                                repos="https://cran.r-project.org")
 # library(xgboost)
 # 
 # data(iris)
@@ -74,13 +72,11 @@ knitr::opts_chunk$set(
 # print(tree)
 
 ## ----gbm-clf------------------------------------------------------------------
-# if (!require("gbm")) install.packages("gbm",
-#                                                repos="https://cran.r-project.org")
 # library(gbm)
 # 
 # data(iris)
 # set.seed(42)
-# df <- iris
+# df       <- iris
 # df$is_setosa     <- as.integer(df$Species == "setosa")
 # df$is_setosa_fct <- factor(df$is_setosa, levels = c(0L, 1L))
 # n  <- floor(0.75 * nrow(df))
@@ -128,8 +124,6 @@ knitr::opts_chunk$set(
 # print(tree)
 
 ## ----lgb-clf------------------------------------------------------------------
-# if (!require("lightgbm")) install.packages("lightgbm",
-#                                                repos="https://cran.r-project.org")
 # library(lightgbm)
 # 
 # data(iris)

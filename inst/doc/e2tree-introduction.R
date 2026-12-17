@@ -3,7 +3,9 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.width = 7,
-  fig.height = 5
+  fig.height = 5,
+  # randomForest is a suggested package: skip the code if it is not installed
+  eval = requireNamespace("randomForest", quietly = TRUE)
 )
 
 ## ----eval = FALSE-------------------------------------------------------------
@@ -24,11 +26,7 @@ training <- iris[train_ind, ]
 validation <- iris[-train_ind, ]
 
 ## ----classification-ensemble--------------------------------------------------
-if (!require("randomForest")) install.packages("randomForest", 
-                                               repos="https://cran.r-project.org")
-
 library(randomForest)
-  
 ensemble <- randomForest(Species ~ ., data = training,
                          importance = TRUE, proximity = TRUE)
 ensemble
@@ -128,14 +126,15 @@ plot(val_full)
 
 ## ----loi-classification-------------------------------------------------------
 prox <- proximity(val_full)
-result <- loi(prox$ensemble, prox$e2tree)
+result <- loi(prox$ensemble, prox$e2tree, leaves = val_full$leaves)
 summary(result)
 
 ## ----loi-plot-----------------------------------------------------------------
 plot(result)
 
 ## ----loi-perm-----------------------------------------------------------------
-perm <- loi_perm(prox$ensemble, prox$e2tree, n_perm = 499, seed = 42)
+perm <- loi_perm(prox$ensemble, prox$e2tree, n_perm = 499, seed = 42,
+                 leaves = val_full$leaves)
 print(perm)
 plot(perm)
 

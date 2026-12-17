@@ -1,8 +1,8 @@
 ---
-title: "Using e2tree with XGBoost, GBM, LightGBM, and CatBoost"
+title: "Using e2tree with XGBoost, GBM, and LightGBM"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Using e2tree with XGBoost, GBM, LightGBM, and CatBoost}
+  %\VignetteIndexEntry{Using e2tree with XGBoost, GBM, and LightGBM}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -17,7 +17,7 @@ knitr::opts_chunk$set(
 
 ## Overview
 
-Starting from version 1.1.0, `e2tree` supports the following tree ensemble
+Starting from version 1.2.0, `e2tree` supports the following tree ensemble
 backends in addition to `randomForest` and `ranger`:
 
 | Package | Model class | Task |
@@ -30,6 +30,9 @@ backends in addition to `randomForest` and `ranger`:
 The workflow is identical regardless of the backend: train a model, build the
 dissimilarity matrix with `createDisMatrix()`, then call `e2tree()`.
 
+CatBoost is not on CRAN and must be installed separately, so no worked example
+is included here.
+
 ---
 
 ## XGBoost
@@ -38,8 +41,6 @@ dissimilarity matrix with `createDisMatrix()`, then call `e2tree()`.
 
 ```{r xgb-clf}
 library(e2tree)
-if (!require("xgboost")) install.packages("xgboost", 
-                                               repos="https://cran.r-project.org")
 library(xgboost)
 
 data(iris)
@@ -124,13 +125,11 @@ print(tree)
 `e2tree`.
 
 ```{r gbm-clf}
-if (!require("gbm")) install.packages("gbm", 
-                                               repos="https://cran.r-project.org")
 library(gbm)
 
 data(iris)
 set.seed(42)
-df <- iris
+df       <- iris
 df$is_setosa     <- as.integer(df$Species == "setosa")
 df$is_setosa_fct <- factor(df$is_setosa, levels = c(0L, 1L))
 n  <- floor(0.75 * nrow(df))
@@ -193,8 +192,6 @@ print(tree)
 ### Classification (iris)
 
 ```{r lgb-clf}
-if (!require("lightgbm")) install.packages("lightgbm", 
-                                               repos="https://cran.r-project.org")
 library(lightgbm)
 
 data(iris)
@@ -259,7 +256,6 @@ tree <- e2tree(mpg ~ ., data = tr, D = D, ensemble = ensemble,
                setting = list(impTotal = 0.1, maxDec = 1e-6, n = 2, level = 5))
 print(tree)
 ```
-
 
 ---
 

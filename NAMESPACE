@@ -29,34 +29,65 @@ S3method(get_ensemble_type,ranger)
 S3method(get_ensemble_type,xgb.Booster)
 S3method(measures,eValidation)
 S3method(nodes,e2tree)
+S3method(plot,e2contribution)
+S3method(plot,e2counterfactual)
+S3method(plot,e2explanation)
+S3method(plot,e2heterogeneity)
+S3method(plot,e2neighbors)
+S3method(plot,e2nodeStats)
+S3method(plot,e2panel)
+S3method(plot,e2stability)
 S3method(plot,e2tree)
 S3method(plot,eValidation)
+S3method(plot,localLoI)
 S3method(plot,loi)
 S3method(plot,loi_perm)
+S3method(predict,e2panel)
 S3method(predict,e2tree)
+S3method(print,e2contribution)
+S3method(print,e2counterfactual)
+S3method(print,e2explanation)
+S3method(print,e2heterogeneity)
+S3method(print,e2neighbors)
+S3method(print,e2nodeStats)
+S3method(print,e2panel)
+S3method(print,e2stability)
 S3method(print,e2tree)
 S3method(print,eValidation)
+S3method(print,localLoI)
 S3method(print,loi)
 S3method(print,loi_perm)
 S3method(proximity,eValidation)
 S3method(residuals,e2tree)
+S3method(summary,e2panel)
 S3method(summary,e2tree)
 S3method(summary,eValidation)
+S3method(summary,localLoI)
 S3method(summary,loi)
 S3method(summary,loi_perm)
 export(as.rpart)
 export(createDisMatrix)
 export(e2splits)
 export(e2tree)
+export(eContribution)
+export(eCounterfactual)
+export(eHeterogeneity)
+export(eNeighbors)
 export(ePredTree)
+export(eStability)
 export(eValidation)
+export(explain)
 export(extract_terminal_nodes)
 export(get_ensemble_predictions)
 export(get_ensemble_type)
+export(localLoI)
 export(loi)
 export(loi_perm)
 export(measures)
+export(nodeStats)
 export(nodes)
+export(panel_e2tree)
+export(plotNodeComparison)
 export(plot_e2tree)
 export(plot_e2tree_click)
 export(plot_e2tree_vis)
@@ -73,70 +104,93 @@ import(partitions)
 import(purrr)
 import(rpart.plot)
 import(stats)
-importFrom(Matrix,"%&%")
-importFrom(Matrix,Matrix)
-importFrom(Matrix,all.equal)
-importFrom(Matrix,as.array)
-importFrom(Matrix,as.matrix)
-importFrom(Matrix,rowSums)
-importFrom(Matrix,sparseMatrix)
-importFrom(Rcpp,evalCpp)
-importFrom(Rcpp,sourceCpp)
-importFrom(dplyr,"%>%")
-importFrom(dplyr,across)
-importFrom(dplyr,arrange)
-importFrom(dplyr,as_tibble)
-importFrom(dplyr,count)
-importFrom(dplyr,desc)
-importFrom(dplyr,distinct)
-importFrom(dplyr,do)
-importFrom(dplyr,first)
-importFrom(dplyr,group_by)
-importFrom(dplyr,group_by_at)
-importFrom(dplyr,if_else)
-importFrom(dplyr,left_join)
-importFrom(dplyr,mutate)
-importFrom(dplyr,mutate_if)
-importFrom(dplyr,n)
-importFrom(dplyr,pick)
-importFrom(dplyr,relocate)
-importFrom(dplyr,rename)
-importFrom(dplyr,rename_with)
-importFrom(dplyr,row_number)
-importFrom(dplyr,select)
-importFrom(dplyr,slice_head)
-importFrom(dplyr,slice_tail)
-importFrom(dplyr,starts_with)
-importFrom(dplyr,summarize)
-importFrom(dplyr,tibble)
-importFrom(dplyr,top_n)
-importFrom(grDevices,colorRampPalette)
-importFrom(grDevices,dev.cur)
-importFrom(grDevices,dev.new)
-importFrom(grDevices,devAskNewPage)
-importFrom(grDevices,rainbow)
-importFrom(graphics,abline)
-importFrom(graphics,axis)
-importFrom(graphics,barplot)
-importFrom(graphics,box)
-importFrom(graphics,hist)
-importFrom(graphics,image)
-importFrom(graphics,layout)
-importFrom(graphics,legend)
-importFrom(graphics,lines)
-importFrom(graphics,locator)
-importFrom(graphics,mtext)
-importFrom(graphics,par)
-importFrom(graphics,points)
-importFrom(graphics,text)
-importFrom(tidyr,complete)
-importFrom(tidyr,drop_na)
-importFrom(tidyr,pivot_longer)
-importFrom(tidyr,pivot_wider)
-importFrom(tidyr,replace_na)
-importFrom(utils,globalVariables)
-importFrom(utils,head)
-importFrom(utils,setTxtProgressBar)
-importFrom(utils,tail)
-importFrom(utils,txtProgressBar)
+importFrom(Matrix,
+  "%&%",
+  Matrix,
+  all.equal,
+  as.array,
+  as.matrix,
+  rowSums,
+  sparseMatrix
+)
+importFrom(Rcpp,
+  evalCpp,
+  sourceCpp
+)
+importFrom(dplyr,
+  "%>%",
+  across,
+  arrange,
+  as_tibble,
+  count,
+  desc,
+  distinct,
+  do,
+  first,
+  group_by,
+  group_by_at,
+  if_else,
+  left_join,
+  mutate,
+  mutate_if,
+  n,
+  pick,
+  relocate,
+  rename,
+  rename_with,
+  row_number,
+  select,
+  slice_head,
+  slice_tail,
+  starts_with,
+  summarize,
+  tibble,
+  top_n
+)
+importFrom(grDevices,
+  colorRampPalette,
+  dev.cur,
+  dev.new,
+  devAskNewPage,
+  rainbow
+)
+importFrom(graphics,
+  abline,
+  axis,
+  barplot,
+  box,
+  boxplot,
+  hist,
+  image,
+  layout,
+  legend,
+  lines,
+  locator,
+  mtext,
+  par,
+  points,
+  text
+)
+importFrom(stats,
+  IQR,
+  chisq.test,
+  median,
+  quantile,
+  sd,
+  var
+)
+importFrom(tidyr,
+  complete,
+  drop_na,
+  pivot_longer,
+  pivot_wider,
+  replace_na
+)
+importFrom(utils,
+  globalVariables,
+  head,
+  setTxtProgressBar,
+  tail,
+  txtProgressBar
+)
 useDynLib(e2tree)
